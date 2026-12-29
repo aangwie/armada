@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+@import 'datatables.net-dt/css/dataTables.dataTables.css' layer(components);
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source "../**/*.blade.php";
+@source "../**/*.js";
+@source "../**/*.vue";
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+@layer base {
+    h1 { @apply my-3 text-3xl font-bold tracking-tight md:text-4xl; }
+    a { @apply font-semibold text-teal-900 hover:underline; }
+    :focus-visible { @apply outline-2 outline-offset-2 outline-teal-700; }
+}
+
+@layer components {
+    .panel { @apply rounded-2xl border border-white/65 bg-white/35 p-4 shadow-xl shadow-teal-950/5 backdrop-blur-xl sm:p-7; }
+    .button { @apply inline-flex cursor-pointer rounded-xl bg-linear-to-r from-teal-800 to-cyan-800 px-5 py-3 font-semibold text-white shadow-sm hover:brightness-110 hover:no-underline; }
+    .actions { @apply flex items-center gap-4; }
+    .panel fieldset { @apply mb-6 border-b border-teal-900/15 pb-6; }
+    .panel legend { @apply mb-4 text-lg font-bold; }
+    .panel fieldset .grid { @apply gap-4 sm:grid-cols-2 lg:grid-cols-3; }
+    .panel label { @apply block text-sm font-semibold; }
+    .panel fieldset input { @apply mt-1 block w-full rounded-lg border border-slate-400 bg-white/65 px-3 py-2.5; }
+    .preview { @apply mb-4 h-24 rounded-lg object-cover; }
+    .error { @apply text-red-800; }
+    #inventaris thead { @apply bg-teal-900/10 text-teal-950; }
+}
