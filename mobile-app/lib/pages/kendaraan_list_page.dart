@@ -8,6 +8,7 @@ import '../utils/format.dart';
 import '../utils/kendaraan_filter.dart';
 import '../widgets/app_alert.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/update_dialog.dart';
 import 'kendaraan_detail_page.dart';
 import 'kendaraan_form_page.dart';
 import 'login_page.dart';
@@ -46,6 +47,8 @@ class _KendaraanListPageState extends State<KendaraanListPage> {
     } on ApiException catch (error) {
       if (error.statusCode == 401) {
         await _forceLogin();
+      } else if (error.statusCode == 426) {
+        await handleUpdateRequired(error);
       }
       rethrow;
     }
@@ -86,6 +89,10 @@ class _KendaraanListPageState extends State<KendaraanListPage> {
       await _refresh();
     } on ApiException catch (error) {
       if (!mounted) return;
+      if (error.statusCode == 426) {
+        await handleUpdateRequired(error);
+        return;
+      }
       await showAppAlert(
         context,
         type: AlertType.error,

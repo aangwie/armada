@@ -1,43 +1,38 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config.dart';
 import '../services/api_client.dart';
 
 class AppState extends ChangeNotifier {
-  static const _kBaseUrl = 'server_url';
   static const _kToken = 'auth_token';
   static const _kUserName = 'user_name';
   static const _kUserEmail = 'user_email';
 
   bool _loaded = false;
-  String _baseUrl = '';
   String? _token;
   String _userName = '';
   String _userEmail = '';
 
   bool get loaded => _loaded;
-  String get baseUrl => _baseUrl;
+
+  /// Alamat server tetap; tidak dapat diubah dari aplikasi.
+  String get baseUrl => kBaseUrl;
   String? get token => _token;
   bool get isLoggedIn => _token != null && _token!.isNotEmpty;
   String get userName => _userName;
   String get userEmail => _userEmail;
 
-  ApiClient get api => ApiClient(baseUrl: _baseUrl, token: _token);
+  ApiClient get api => ApiClient(baseUrl: baseUrl, token: _token);
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();
-    _baseUrl = prefs.getString(_kBaseUrl) ?? '';
+    // Hapus alamat server lama yang mungkin pernah tersimpan di perangkat.
+    await prefs.remove('server_url');
     _token = prefs.getString(_kToken);
     _userName = prefs.getString(_kUserName) ?? '';
     _userEmail = prefs.getString(_kUserEmail) ?? '';
     _loaded = true;
-    notifyListeners();
-  }
-
-  Future<void> saveServerUrl(String url) async {
-    _baseUrl = ApiClient.normalizeBaseUrl(url);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kBaseUrl, _baseUrl);
     notifyListeners();
   }
 

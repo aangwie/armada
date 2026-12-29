@@ -2,13 +2,14 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../services/api_client.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/app_alert.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/update_dialog.dart';
 import 'dashboard_page.dart';
-import 'server_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.appState});
@@ -34,9 +35,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.appState.baseUrl.isNotEmpty) {
-      _loadCaptcha();
-    }
+    _loadCaptcha();
   }
 
   @override
@@ -53,7 +52,7 @@ class _LoginPageState extends State<LoginPage> {
       _error = null;
     });
     try {
-      final json = await ApiClient(baseUrl: widget.appState.baseUrl).get('/api/captcha');
+      final json = await widget.appState.api.get('/api/captcha');
       if (!mounted) return;
       setState(() {
         _captchaId = json['captcha_id'] as String?;
@@ -67,6 +66,9 @@ class _LoginPageState extends State<LoginPage> {
         _captchaImage = null;
         _error = error.message;
       });
+      if (error.statusCode == 426) {
+        await handleUpdateRequired(error);
+      }
     } finally {
       if (mounted) setState(() => _loadingCaptcha = false);
     }
@@ -100,7 +102,7 @@ class _LoginPageState extends State<LoginPage> {
       _error = null;
     });
     try {
-      final json = await ApiClient(baseUrl: widget.appState.baseUrl).post(
+      final json = await widget.appState.api.post(
         '/api/login',
         {
           'identifier': identifier,
@@ -125,6 +127,11 @@ class _LoginPageState extends State<LoginPage> {
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _error = error.message);
+      if (error.statusCode == 426) {
+        await handleUpdateRequired(error);
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
       await showAppAlert(
         context,
         type: AlertType.error,
@@ -151,7 +158,6 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    final hasServer = widget.appState.baseUrl.isNotEmpty;
     return AppScaffold(
       body: SafeArea(
         child: Center(
@@ -172,14 +178,32 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'Armada.',
-                      style: TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        color: kSlate900,
-                        letterSpacing: -0.5,
-                      ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: kTeal,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.two_wheeler_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'Armada.',
+                          style: TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w900,
+                            color: kSlate900,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 18),
                     const Text(
@@ -187,9 +211,9 @@ class _LoginPageState extends State<LoginPage> {
                       style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: kSlate900),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Gunakan akun Anda untuk membuka inventaris.',
-                      style: TextStyle(color: kSlate600),
+                      style: const TextStyle(color: kSlate600),
                     ),
                     const SizedBox(height: 16),
                     Container(
@@ -200,151 +224,126 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.dns_outlined, size: 18, color: kSlate600),
+                          const Icon(Icons.lock_outline, size: 18, color: kSlate600),
                           const SizedBox(width: 8),
-                          Expanded(
+                          const Expanded(
                             child: Text(
-                              hasServer ? widget.appState.baseUrl : 'Alamat server belum diatur',
-                              style: const TextStyle(color: kSlate600, fontSize: 13),
+                              kBaseUrl,
+                              style: TextStyle(color: kSlate600, fontSize: 13),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          TextButton(
-                            onPressed: () async {
-                              await Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => ServerPage(appState: widget.appState),
-                                ),
-                              );
-                              if (!mounted) return;
-                              setState(() {});
-                              if (widget.appState.baseUrl.isNotEmpty) {
-                                await _loadCaptcha();
-                              }
-                            },
-                            child: Text(hasServer ? 'Ubah' : 'Atur'),
+                          const SizedBox(width: 8),
+                          Text(
+                            'v$kAppVersion',
+                            style: const TextStyle(
+                              color: kSlate600,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 18),
-                    if (hasServer) ...[
-                      TextField(
-                        key: const Key('identifier-field'),
-                        controller: _identifierController,
-                        keyboardType: TextInputType.emailAddress,
-                        autocorrect: false,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Nama pengguna, email, atau nomor HP',
-                          prefixIcon: Icon(Icons.person_outline),
-                        ),
+                    TextField(
+                      key: const Key('identifier-field'),
+                      controller: _identifierController,
+                      keyboardType: TextInputType.emailAddress,
+                      autocorrect: false,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama pengguna, email, atau nomor HP',
+                        prefixIcon: Icon(Icons.person_outline),
                       ),
-                      const SizedBox(height: 14),
-                      TextField(
-                        key: const Key('password-field'),
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: 'Kata sandi',
-                          prefixIcon: const Icon(Icons.lock_outline),
-                          suffixIcon: IconButton(
-                            tooltip: _obscurePassword ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                            icon: Icon(
-                              _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-                            ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      key: const Key('password-field'),
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        labelText: 'Kata sandi',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          tooltip: _obscurePassword ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
+                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          icon: Icon(
+                            _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Container(
-                            width: 160,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFE8F8F4),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFA4CDC8)),
-                            ),
-                            clipBehavior: Clip.antiAlias,
-                            child: _loadingCaptcha
-                                ? const Center(
-                                    child: SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(strokeWidth: 2),
-                                    ),
-                                  )
-                                : (_captchaProvider() != null
-                                    ? Image(image: _captchaProvider()!, fit: BoxFit.cover)
-                                    : const Center(
-                                        child: Text('Kode tidak tersedia', style: TextStyle(fontSize: 12)),
-                                      )),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Container(
+                          width: 160,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE8F8F4),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFA4CDC8)),
                           ),
-                          const SizedBox(width: 12),
-                          TextButton.icon(
-                            onPressed: _loadingCaptcha ? null : _loadCaptcha,
-                            icon: const Icon(Icons.refresh, size: 18),
-                            label: const Text('Ganti kode'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        key: const Key('captcha-field'),
-                        controller: _captchaController,
-                        maxLength: 6,
-                        autocorrect: false,
-                        enableSuggestions: false,
-                        textCapitalization: TextCapitalization.characters,
-                        textInputAction: TextInputAction.done,
-                        onSubmitted: (_) => _submit(),
-                        decoration: const InputDecoration(
-                          labelText: 'Kode pada gambar',
-                          prefixIcon: Icon(Icons.verified_user_outlined),
-                          counterText: '',
+                          clipBehavior: Clip.antiAlias,
+                          child: _loadingCaptcha
+                              ? const Center(
+                                  child: SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  ),
+                                )
+                              : (_captchaProvider() != null
+                                  ? Image(image: _captchaProvider()!, fit: BoxFit.cover)
+                                  : const Center(
+                                      child: Text('Kode tidak tersedia', style: TextStyle(fontSize: 12)),
+                                    )),
                         ),
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          _error!,
-                          style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13),
+                        const SizedBox(width: 12),
+                        TextButton.icon(
+                          onPressed: _loadingCaptcha ? null : _loadCaptcha,
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const Text('Ganti kode'),
                         ),
                       ],
-                      const SizedBox(height: 14),
-                      FilledButton(
-                        key: const Key('login-button'),
-                        onPressed: _loading ? null : _submit,
-                        child: _loading
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : const Text('Masuk'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      key: const Key('captcha-field'),
+                      controller: _captchaController,
+                      maxLength: 6,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textCapitalization: TextCapitalization.characters,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _submit(),
+                      decoration: const InputDecoration(
+                        labelText: 'Kode pada gambar',
+                        prefixIcon: Icon(Icons.verified_user_outlined),
+                        counterText: '',
                       ),
-                    ] else ...[
-                      FilledButton.icon(
-                        onPressed: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ServerPage(appState: widget.appState),
-                            ),
-                          );
-                          if (!mounted) return;
-                          setState(() {});
-                          if (widget.appState.baseUrl.isNotEmpty) {
-                            await _loadCaptcha();
-                          }
-                        },
-                        icon: const Icon(Icons.dns_outlined),
-                        label: const Text('Atur Alamat Server'),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _error!,
+                        style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 13),
                       ),
                     ],
+                    const SizedBox(height: 14),
+                    FilledButton(
+                      key: const Key('login-button'),
+                      onPressed: _loading ? null : _submit,
+                      child: _loading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Text('Masuk'),
+                    ),
                   ],
                 ),
               ),

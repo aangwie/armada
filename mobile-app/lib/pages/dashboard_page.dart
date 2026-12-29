@@ -7,6 +7,7 @@ import '../theme.dart';
 import '../utils/format.dart';
 import '../widgets/app_alert.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/update_dialog.dart';
 import 'kendaraan_form_page.dart';
 import 'kendaraan_list_page.dart';
 import 'login_page.dart';
@@ -45,6 +46,8 @@ class _DashboardPageState extends State<DashboardPage> {
             (_) => false,
           );
         }
+      } else if (error.statusCode == 426) {
+        await handleUpdateRequired(error);
       }
       rethrow;
     }

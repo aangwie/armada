@@ -16,6 +16,10 @@ class ExampleTest extends TestCase
 
         $response->assertRedirect('/login');
         $this->get('/login')->assertOk()->assertSee('Kode pada gambar');
-        $this->getJson('/api/kendaraan')->assertUnauthorized();
+        $this->getJson('/api/kendaraan')->assertStatus(426);
+        $this->withHeaders([
+            'X-App-Version' => '26.12.3',
+            'X-App-Version-Code' => '261203',
+        ])->getJson('/api/kendaraan')->assertUnauthorized();
     }
 }

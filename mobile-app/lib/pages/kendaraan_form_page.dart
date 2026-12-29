@@ -9,6 +9,7 @@ import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/app_alert.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/update_dialog.dart';
 
 class KendaraanFormPage extends StatefulWidget {
   const KendaraanFormPage({super.key, required this.appState, this.kendaraan});
@@ -114,6 +115,10 @@ class _KendaraanFormPageState extends State<KendaraanFormPage> {
       Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       if (!mounted) return;
+      if (error.statusCode == 426) {
+        await handleUpdateRequired(error);
+        return;
+      }
       await showAppAlert(
         context,
         type: AlertType.error,

@@ -49,3 +49,7 @@ app.*.map.json
 
 # Debug symbols hasil obfuscate
 /debug-info/
+
+# Cache Kotlin/Gradle
+/android/.kotlin/
+/android/.gradle/

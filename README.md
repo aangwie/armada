@@ -3,7 +3,7 @@
 **Armada** adalah aplikasi inventaris/manajemen kendaraan berbasis **Laravel 12** (web + REST API) dengan aplikasi Android **Flutter** (`mobile-app/`). Aplikasi ini membantu pemilik usaha kendaraan bekas/rental untuk mencatat data kendaraan lengkap dengan foto, memantau ringkasan inventaris, mencari kendaraan berdasarkan nomor polisi/rangka/mesin/pabrikan, hingga memindai plat nomor kendaraan langsung dari kamera HP.
 
 - Repository: <https://github.com/aangwie/armada>
-- Aplikasi Android terbaru: **v26.12.2** (lihat [Releases](https://github.com/aangwie/armada/releases))
+- Aplikasi Android terbaru: **v26.12.3** (lihat [Releases](https://github.com/aangwie/armada/releases))
 
 ## Kegunaan & Fitur
 
@@ -21,6 +21,7 @@
 ### REST API (Laravel Sanctum)
 | Method | Endpoint | Keterangan |
 | --- | --- | --- |
+| `GET` | `/api/app/version` | Info versi terbaru & tautan unduhan APK (publik; bisa diberi `?version=26.12.3&version_code=261203`) |
 | `GET` | `/api/captcha` | Mengambil `captcha_id` dan gambar captcha (base64) |
 | `POST` | `/api/login` | Login (`identifier`, `password`, `captcha_id`, `captcha`) → `access_token` |
 | `GET` | `/api/kendaraan` | Daftar kendaraan (terpaginasi) |
@@ -30,13 +31,22 @@
 | `DELETE` | `/api/kendaraan/{id}` | Hapus kendaraan |
 | `POST` | `/api/logout` | Mencabut token aktif |
 
+Semua endpoint `/api/*` kecuali `/api/app/version` dilindungi middleware `app.version`:
+klien wajib mengirim header `X-App-Version` (mis. `26.12.3`) dan `X-App-Version-Code`
+(mis. `261203`). Versi lebih lama dari `ARMADA_ANDROID_MIN_VERSION` (default `26.12.3`)
+atau tanpa header versi ditolak dengan **HTTP 426 Upgrade Required** berisi informasi
+versi terbaru dan URL unduhan APK.
+
 ### Android (`mobile-app/`)
-- Alamat server/backend diinput manual (mis. `http://10.0.2.2:8000` untuk emulator atau `http://IP-LAN:8000` untuk perangkat fisik) dan disimpan di perangkat.
+- **Alamat server tetap** `https://armada.mufind.net` (hardcoded, tidak dapat diubah pengguna; input manual alamat server sudah dihapus).
+- **Logo sepeda motor** (adaptive icon + splash screen), tanpa logo Flutter.
+- **Auto-update**: saat dibuka aplikasi memeriksa `GET /api/app/version`, lalu menampilkan dialog pembaruan; APK diunduh langsung dari dalam aplikasi (sesuai ABI `arm64-v8a`/`armeabi-v7a`) dan dipasang lewat pemasang paket Android. Tombol **Periksa pembaruan** juga tersedia di Pengaturan.
+- **Blokir versi lama**: server menolak klien versi lama (HTTP 426) dan aplikasi menampilkan dialog pembaruan wajib yang tidak dapat ditutup sampai diperbarui.
 - Login captcha, dashboard ringkasan, dan navigasi drawer (Dashboard, Data Kendaraan, Pengaturan, Keluar).
 - CRUD kendaraan lengkap dengan unggah foto.
 - Pencarian dengan filter **Nomor Polisi**, **Nomor Rangka**, **Nomor Mesin**, dan **Pabrikan**, lalu membuka **halaman detail kendaraan**.
 - **Scan plat nomor lewat kamera**: teks pada pelat dibaca (OCR on-device Google ML Kit), dicocokkan dengan nomor polisi kendaraan, dan hasilnya ditampilkan detailnya.
-- Build release ter-obfuscate (`--obfuscate --split-debug-info`), split per ABI: `armeabi-v7a` dan `arm64-v8a`.
+- Build release ter-obfuscate (`--obfuscate --split-debug-info`), split per ABI: `armeabi-v7a` dan `arm64-v8a`, dengan aturan ProGuard/R8 yang menjaga komponen ML Kit agar tidak force close.
 
 ## Persyaratan
 
@@ -119,17 +129,20 @@ Tersedia setelah `db:seed`:
 
 ## Menghubungkan Aplikasi Android
 
-- **Emulator Android**: jalankan backend dengan `php artisan serve --host=0.0.0.0 --port=8000`, lalu isi alamat server `http://10.0.2.2:8000`.
-- **Perangkat fisik**: gunakan IP LAN komputer, mis. `http://192.168.1.10:8000` (pastikan HP dan komputer berada di jaringan yang sama serta firewall mengizinkan port 8000).
-- Aplikasi mengizinkan HTTP cleartext agar bisa terhubung ke server lokal.
+Aplikasi Android Armada sudah terhubung tetap ke backend produksi:
 
-Download APK release dari halaman [Releases](https://github.com/aangwie/armada/releases):
+- **Base URL**: `https://armada.mufind.net` (hardcoded di `mobile-app/lib/config.dart`, tidak ada lagi input alamat server manual).
+- Koneksi memakai HTTPS (`usesCleartextTraffic="false"`).
+
+Download APK release dari halaman [Releases](https://github.com/aangwie/armada/releases) atau langsung dari dalam aplikasi (auto-update):
 - `app-arm64-v8a-release.apk` untuk perangkat 64-bit (umumnya HP modern)
 - `app-armeabi-v7a-release.apk` untuk perangkat 32-bit
 
+> Versi **26.12.2 dan sebelumnya tidak dapat lagi terhubung** ke backend: server menolak klien lama dengan HTTP 426, dan aplikasi menampilkan dialog pembaruan wajib. Pengguna versi lama perlu memasang APK v26.12.3 secara manual satu kali dari halaman Releases; setelah itu pembaruan berikutnya otomatis dari dalam aplikasi.
+
 ### Build ulang Android
 
-Setiap perbaikan di sisi Android, naikkan nomor versi di `mobile-app/pubspec.yaml` (format `versi+versionCode`), misalnya `26.12.2+261202` → `26.12.3+261203`, lalu:
+Setiap perbaikan di sisi Android, naikkan nomor versi di `mobile-app/pubspec.yaml` (format `versi+versionCode`) **dan** konstanta `kAppVersion`/`kAppVersionCode` di `mobile-app/lib/config.dart` (misalnya `26.12.3+261203` → `26.12.4+261204`), lalu:
 
 ```bash
 cd mobile-app
@@ -139,6 +152,13 @@ flutter build apk --release --split-per-abi --target-platform android-arm,androi
 ```
 
 APK hasil build berada di `mobile-app/build/app/outputs/flutter-apk/`. Simbol debug tersimpan di `mobile-app/debug-info/` (tidak ikut ke git) untuk membaca stack trace dengan `flutter symbolize`.
+
+### Versi minimum & pembaruan (backend)
+
+- `config/armada.php` / `.env`: `ARMADA_ANDROID_MIN_VERSION`, `ARMADA_ANDROID_MIN_VERSION_CODE`, `ARMADA_ANDROID_LATEST_VERSION`, `ARMADA_ANDROID_LATEST_VERSION_CODE`, `ARMADA_ANDROID_RELEASE_TAG`, `ARMADA_GITHUB_REPO`, `ARMADA_UPDATE_CACHE_TTL` (opsional `ARMADA_GITHUB_TOKEN` untuk menghindari rate limit GitHub API).
+- `GET /api/app/version` mengambil rilis terbaru dari GitHub Releases (di-cache) dan otomatis fallback ke konfigurasi bila GitHub tidak dapat diakses.
+- Middleware `EnsureAndroidAppVersion` (`app.version`) menolak klien dengan header `X-App-Version` lebih lama dari versi minimum atau tanpa header dengan HTTP 426 + JSON info pembaruan.
+- Setelah **push** kode terbaru, jalankan **Pengaturan → Update dari GitHub** di hosting agar middleware dan endpoint pembaruan aktif.
 
 ## Instalasi di Hosting
 
@@ -177,7 +197,10 @@ flutter test
 
 ```
 app/Http/Controllers/     LoginController, DashboardController, KendaraanController,
-                          PengaturanController, SystemController
+                          PengaturanController, SystemController, AppVersionController
+app/Http/Middleware/      EnsureAndroidAppVersion (blokir klien Android lama)
+app/Support/              LoginCaptcha, AppVersion
+config/armada.php         Versi minimum/terbaru Android & sumber rilis GitHub
 app/Models/               User, Kendaraan, Setting
 database/migrations/      Skema users, kendaraan, settings, cache, jobs, token Sanctum
 database/seeders/         DatabaseSeeder, MigrateSeeder, KendaraanSeeder

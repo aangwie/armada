@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../config.dart';
+import '../models/app_update.dart';
 import '../models/kendaraan.dart';
 
 class ApiException implements Exception {
@@ -16,43 +18,44 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-class ApiClient {
-  ApiClient({required this.baseUrl, this.token});
+/// Dilempar saat server menolak klien karena versi aplikasi sudah tidak didukung (HTTP 426).
+class UpdateRequiredException extends ApiException {
+  UpdateRequiredException(super.message, {required this.info}) : super(statusCode: 426);
 
+  final AppUpdateInfo info;
+}
+
+class ApiClient {
+  ApiClient({this.baseUrl = kBaseUrl, this.token});
+
+  /// Alamat backend Armada yang tetap (tidak dapat diubah pengguna).
   final String baseUrl;
   final String? token;
 
-  static String normalizeBaseUrl(String input) {
-    var url = input.trim();
-    if (url.isEmpty) return '';
-    if (!url.contains('://')) {
-      url = 'http://$url';
-    }
-    while (url.endsWith('/')) {
-      url = url.substring(0, url.length - 1);
-    }
-    return url;
-  }
-
-  Map<String, String> get _headers => {
+  Map<String, String> get headers => {
         'Accept': 'application/json',
+        'X-App-Version': kAppVersion,
+        'X-App-Version-Code': '$kAppVersionCode',
+        'X-App-Platform': kAppPlatform,
         if (token != null && token!.isNotEmpty) 'Authorization': 'Bearer $token',
       };
+
+  Map<String, String> get _headers => headers;
 
   Future<http.Response> _send(Future<http.Response> Function() request) async {
     try {
       return await request().timeout(const Duration(seconds: 20));
     } on TimeoutException {
       throw ApiException(
-        'Koneksi ke server habis waktu. Periksa alamat server dan jaringan.',
+        'Koneksi ke server habis waktu. Periksa koneksi internet Anda lalu coba lagi.',
       );
     } on SocketException {
       throw ApiException(
-        'Tidak dapat terhubung ke server. Periksa alamat server dan jaringan.',
+        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.',
       );
     } on http.ClientException {
       throw ApiException(
-        'Tidak dapat terhubung ke server. Periksa alamat server dan jaringan.',
+        'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.',
       );
     }
   }
@@ -88,18 +91,27 @@ class ApiClient {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body;
     }
+    if (response.statusCode == 426) {
+      throw UpdateRequiredException(
+        _errorMessage(response.statusCode, body),
+        info: AppUpdateInfo.fromJson(body),
+      );
+    }
     throw ApiException(
       _errorMessage(response.statusCode, body),
       statusCode: response.statusCode,
     );
   }
 
+  /// Memastikan server dapat dijangkau.
   Future<void> ping() async {
     final uri = Uri.parse('$baseUrl/up');
-    final response = await _send(() => http.get(uri, headers: const {'Accept': 'application/json'}));
+    final response = await _send(
+      () => http.get(uri, headers: const {'Accept': 'application/json'}),
+    );
     if (response.statusCode < 200 || response.statusCode >= 400) {
       throw ApiException(
-        'Server merespons dengan status HTTP ${response.statusCode}. Pastikan alamat adalah backend Laravel Armada.',
+        'Server merespons dengan status HTTP ${response.statusCode}.',
         statusCode: response.statusCode,
       );
     }

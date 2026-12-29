@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../state/app_state.dart';
 import '../theme.dart';
 import '../widgets/app_alert.dart';
 import '../widgets/app_scaffold.dart';
+import '../widgets/update_dialog.dart';
 import 'login_page.dart';
-import 'server_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.appState});
@@ -96,24 +97,53 @@ class SettingsPage extends StatelessWidget {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kSlate900),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  appState.baseUrl.isEmpty ? 'Belum diatur' : appState.baseUrl,
-                  style: const TextStyle(color: kSlate600),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    await Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ServerPage(appState: appState),
+                Row(
+                  children: [
+                    const Icon(Icons.lock_outline, size: 18, color: kSlate600),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        kBaseUrl,
+                        style: const TextStyle(color: kSlate600),
                       ),
-                    );
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                    }
-                  },
-                  icon: const Icon(Icons.dns_outlined),
-                  label: const Text('Ubah alamat server'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Alamat server dikelola oleh aplikasi dan tidak dapat diubah.',
+                  style: TextStyle(fontSize: 12, color: kSlate600),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pembaruan aplikasi',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kSlate900),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Armada versi $kAppVersion (build $kAppVersionCode). '
+                  'Pembaruan baru akan diunduh dan dipasang langsung dari aplikasi.',
+                  style: const TextStyle(color: kSlate600, height: 1.4),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  key: const Key('check-update-button'),
+                  onPressed: () => checkUpdatesManually(context),
+                  icon: const Icon(Icons.system_update_rounded),
+                  label: const Text('Periksa pembaruan'),
                 ),
               ],
             ),
