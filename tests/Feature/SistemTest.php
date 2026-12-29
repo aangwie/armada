@@ -81,6 +81,16 @@ class SistemTest extends TestCase
         $this->assertNull(Setting::valueOf('favicon'));
     }
 
+    public function test_seed_database_mengembalikan_log_terminal(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->postJson('/pengaturan/sistem/seed')
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonStructure(['message', 'output', 'steps']);
+    }
+
     public function test_migrasi_dan_clear_cache_mengembalikan_log_terminal(): void
     {
         $admin = $this->admin();

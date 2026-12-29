@@ -128,6 +128,17 @@ class SystemController extends Controller
         return $this->jsonFromSteps([$step], 'Migrasi database selesai.', 'Migrasi database gagal: ');
     }
 
+    public function seed(): JsonResponse
+    {
+        $steps = [$this->runTask('Menjalankan seeder database', ['php', 'artisan', 'db:seed', '--force'])];
+
+        return $this->jsonFromSteps(
+            $steps,
+            'Seeder database selesai dijalankan.',
+            'Seeder database gagal: '
+        );
+    }
+
     public function clearCache(): JsonResponse
     {
         $steps = [];

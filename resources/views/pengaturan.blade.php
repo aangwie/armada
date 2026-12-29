@@ -87,6 +87,13 @@
                     </span>
                     <span class="mt-1 block text-xs font-normal text-slate-600">Menjalankan git fetch/pull dari origin main, composer install bila ada perubahan, migrasi, dan pembersihan cache.</span>
                 </button>
+                <button type="button" class="cursor-pointer rounded-xl border border-teal-900/20 bg-white/70 px-4 py-3 text-left font-semibold hover:bg-white disabled:cursor-not-allowed disabled:opacity-50" data-system-action="{{ route('sistem.seed') }}" data-title="Jalankan seeder database?" data-confirm="Perintah php artisan db:seed --force akan dijalankan (migrasi otomatis bila tabel belum ada, lalu mengisi akun admin dan data kendaraan contoh)." data-button="Ya, jalankan seeder" data-terminal="1">
+                    <span class="flex items-center gap-2">
+                        <svg class="size-5 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                        Seed database
+                    </span>
+                    <span class="mt-1 block text-xs font-normal text-slate-600">Menjalankan php artisan db:seed --force. Aman dijalankan berulang; migrasi dijalankan otomatis bila tabel belum ada.</span>
+                </button>
                 <button type="button" class="cursor-pointer rounded-xl border border-teal-900/20 bg-white/70 px-4 py-3 text-left font-semibold hover:bg-white disabled:cursor-not-allowed disabled:opacity-50" data-system-action="{{ route('sistem.migrate') }}" data-title="Jalankan migrasi database?" data-confirm="Perintah php artisan migrate --force akan dijalankan." data-button="Ya, migrasi" data-terminal="1">
                     <span class="flex items-center gap-2">
                         <svg class="size-5 text-teal-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg>

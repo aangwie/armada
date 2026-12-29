@@ -21,6 +21,7 @@ Route::middleware('auth')->group(function () {
     Route::prefix('pengaturan/sistem')->name('sistem.')->group(function () {
         Route::post('/symlink', [SystemController::class, 'symlink'])->name('symlink');
         Route::post('/migrate', [SystemController::class, 'migrate'])->name('migrate');
+        Route::post('/seed', [SystemController::class, 'seed'])->name('seed');
         Route::post('/clear-cache', [SystemController::class, 'clearCache'])->name('clear-cache');
         Route::post('/update', [SystemController::class, 'update'])->name('update');
         Route::post('/favicon', [SystemController::class, 'uploadFavicon'])->name('favicon.upload');
