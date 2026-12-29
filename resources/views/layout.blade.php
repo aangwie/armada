@@ -3,7 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title') · Armada</title>
+    @if(!empty($favicon))
+    <link rel="icon" href="{{ $favicon }}">
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-linear-to-br from-teal-100 via-sky-50 to-indigo-200 bg-fixed text-slate-900 antialiased" data-flash-status="{{ session('status') }}" data-flash-error="{{ session('error') }}">

@@ -8,6 +8,8 @@ Aplikasi Android untuk backend Laravel **Armada**, dengan alamat server yang dap
 - Login memakai captcha (gambar diambil dari `/api/captcha`), token Sanctum disimpan otomatis.
 - Dashboard ringkasan (total kendaraan, nilai jual, nilai beli, merek) + 5 kendaraan terbaru.
 - CRUD kendaraan: daftar + pencarian, tambah, edit, hapus (dengan konfirmasi), unggah foto.
+- Pencarian dengan filter: nomor polisi, nomor rangka, nomor mesin, pabrikan, dan halaman detail kendaraan.
+- Scan plat nomor lewat kamera: OCR on-device (Google ML Kit) membaca teks pelat lalu mencocokkannya dengan nomor polisi kendaraan dan menampilkan detailnya.
 - Pengaturan: info akun, ubah alamat server, logout.
 - Semua alert/konfirmasi memakai dialog bergaya SweetAlert2.
 
@@ -19,7 +21,7 @@ flutter pub get
 flutter run
 ```
 
-Build APK release (ter-obfuscate, split per ABI, versi 26.12.1):
+Build APK release (ter-obfuscate, split per ABI, versi 26.12.2):
 
 ```bash
 flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 \

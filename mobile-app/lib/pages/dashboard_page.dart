@@ -10,6 +10,7 @@ import '../widgets/app_scaffold.dart';
 import 'kendaraan_form_page.dart';
 import 'kendaraan_list_page.dart';
 import 'login_page.dart';
+import 'scan_plate_page.dart';
 import 'settings_page.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -38,7 +39,9 @@ class _DashboardPageState extends State<DashboardPage> {
         await widget.appState.logout();
         if (mounted) {
           Navigator.of(context).pushAndRemoveUntil(
-            MaterialPageRoute(builder: (_) => LoginPage(appState: widget.appState)),
+            MaterialPageRoute(
+              builder: (_) => LoginPage(appState: widget.appState),
+            ),
             (_) => false,
           );
         }
@@ -74,11 +77,30 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  Future<void> _openScan() async {
+    List<Kendaraan> items;
+    try {
+      items = await _future;
+    } catch (_) {
+      items = const <Kendaraan>[];
+    }
+    if (!mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ScanPlatePage(items: items)));
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
       appBar: AppBar(
         title: const Text('Armada.'),
+        actions: [
+          IconButton(
+            tooltip: 'Scan plat nomor',
+            icon: const Icon(Icons.document_scanner_outlined),
+            onPressed: _openScan,
+          ),
+        ],
       ),
       drawer: Drawer(
         child: SafeArea(
@@ -92,12 +114,21 @@ class _DashboardPageState extends State<DashboardPage> {
                   children: [
                     const Text(
                       'Armada.',
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: kSlate900),
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w900,
+                        color: kSlate900,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      widget.appState.userName.isEmpty ? 'Pengguna' : widget.appState.userName,
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: kSlate900),
+                      widget.appState.userName.isEmpty
+                          ? 'Pengguna'
+                          : widget.appState.userName,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: kSlate900,
+                      ),
                     ),
                     if (widget.appState.userEmail.isNotEmpty)
                       Text(
@@ -116,13 +147,17 @@ class _DashboardPageState extends State<DashboardPage> {
                 onTap: () => Navigator.of(context).pop(),
               ),
               ListTile(
-                leading: const Icon(Icons.local_shipping_outlined, color: kTeal),
+                leading: const Icon(
+                  Icons.local_shipping_outlined,
+                  color: kTeal,
+                ),
                 title: const Text('Data Kendaraan'),
                 onTap: () {
                   Navigator.of(context).pop();
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) => KendaraanListPage(appState: widget.appState),
+                      builder: (_) =>
+                          KendaraanListPage(appState: widget.appState),
                     ),
                   );
                 },
@@ -143,7 +178,10 @@ class _DashboardPageState extends State<DashboardPage> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.logout, color: Color(0xFFB91C1C)),
-                title: const Text('Keluar', style: TextStyle(color: Color(0xFFB91C1C))),
+                title: const Text(
+                  'Keluar',
+                  style: TextStyle(color: Color(0xFFB91C1C)),
+                ),
                 onTap: () {
                   Navigator.of(context).pop();
                   _logout();
@@ -185,7 +223,11 @@ class _DashboardPageState extends State<DashboardPage> {
                 padding: const EdgeInsets.all(20),
                 children: [
                   const SizedBox(height: 60),
-                  const Icon(Icons.cloud_off_outlined, size: 56, color: kSlate600),
+                  const Icon(
+                    Icons.cloud_off_outlined,
+                    size: 56,
+                    color: kSlate600,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     message,
@@ -204,8 +246,14 @@ class _DashboardPageState extends State<DashboardPage> {
               );
             }
             final items = snapshot.data ?? const <Kendaraan>[];
-            final totalJual = items.fold<int>(0, (sum, item) => sum + item.hargaJual);
-            final totalBeli = items.fold<int>(0, (sum, item) => sum + item.hargaBeli);
+            final totalJual = items.fold<int>(
+              0,
+              (sum, item) => sum + item.hargaJual,
+            );
+            final totalBeli = items.fold<int>(
+              0,
+              (sum, item) => sum + item.hargaBeli,
+            );
             final merek = items.map((item) => item.merk).toSet().length;
             final terbaru = items.take(5).toList();
 
@@ -215,7 +263,11 @@ class _DashboardPageState extends State<DashboardPage> {
               children: [
                 const Text(
                   'Dashboard',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: kSlate900),
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    color: kSlate900,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 const Text(
@@ -265,7 +317,9 @@ class _DashboardPageState extends State<DashboardPage> {
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.7),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -275,14 +329,20 @@ class _DashboardPageState extends State<DashboardPage> {
                           const Expanded(
                             child: Text(
                               'Kendaraan terbaru',
-                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: kSlate900),
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: kSlate900,
+                              ),
                             ),
                           ),
                           TextButton(
                             onPressed: () {
                               Navigator.of(context).push(
                                 MaterialPageRoute(
-                                  builder: (_) => KendaraanListPage(appState: widget.appState),
+                                  builder: (_) => KendaraanListPage(
+                                    appState: widget.appState,
+                                  ),
                                 ),
                               );
                             },
@@ -293,43 +353,58 @@ class _DashboardPageState extends State<DashboardPage> {
                       if (terbaru.isEmpty)
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Text('Belum ada kendaraan terdaftar.', style: TextStyle(color: kSlate600)),
+                          child: Text(
+                            'Belum ada kendaraan terdaftar.',
+                            style: TextStyle(color: kSlate600),
+                          ),
                         )
                       else
-                        ...terbaru.map((item) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.nomorPolisi,
-                                          style: const TextStyle(
-                                            fontFamily: 'monospace',
-                                            fontWeight: FontWeight.w800,
-                                            color: kSlate900,
-                                          ),
+                        ...terbaru.map(
+                          (item) => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.nomorPolisi,
+                                        style: const TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontWeight: FontWeight.w800,
+                                          color: kSlate900,
                                         ),
-                                        Text(
-                                          '${item.merk} ${item.seri}',
-                                          style: const TextStyle(fontWeight: FontWeight.w600, color: kSlate900),
+                                      ),
+                                      Text(
+                                        '${item.merk} ${item.seri}',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: kSlate900,
                                         ),
-                                        Text(
-                                          item.pabrikan,
-                                          style: const TextStyle(fontSize: 12, color: kSlate600),
+                                      ),
+                                      Text(
+                                        item.pabrikan,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: kSlate600,
                                         ),
-                                      ],
-                                    ),
+                                      ),
+                                    ],
                                   ),
-                                  Text(
-                                    formatRupiah(item.hargaJual),
-                                    style: const TextStyle(fontWeight: FontWeight.w700, color: kSlate900),
+                                ),
+                                Text(
+                                  formatRupiah(item.hargaJual),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: kSlate900,
                                   ),
-                                ],
-                              ),
-                            )),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -369,7 +444,11 @@ class _StatCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
-          BoxShadow(color: Color(0x22000000), blurRadius: 12, offset: Offset(0, 6)),
+          BoxShadow(
+            color: Color(0x22000000),
+            blurRadius: 12,
+            offset: Offset(0, 6),
+          ),
         ],
       ),
       child: Column(

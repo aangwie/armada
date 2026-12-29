@@ -97,6 +97,165 @@ if (sidebar && sidebarBackdrop) {
     sidebarBackdrop.addEventListener('click', () => setSidebar(false));
 }
 
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+const systemButtons = Array.from(document.querySelectorAll('[data-system-action]'));
+const terminalPanel = document.querySelector('[data-terminal-panel]');
+const terminalOutput = document.getElementById('terminal-output');
+const terminalClear = document.querySelector('[data-terminal-clear]');
+
+const setSystemBusy = (busy) => {
+    systemButtons.forEach((button) => {
+        button.disabled = busy;
+    });
+};
+
+const appendTerminal = (text) => {
+    if (!terminalOutput) return;
+    terminalPanel?.removeAttribute('hidden');
+    const stamp = new Date().toLocaleTimeString('id-ID', { hour12: false });
+    terminalOutput.textContent += `\n[${stamp}] ${text}\n`;
+    terminalOutput.scrollTop = terminalOutput.scrollHeight;
+};
+
+const formatResultLog = (data) => {
+    const lines = [];
+    if (data?.message) lines.push(data.message);
+    if (data?.output) lines.push('', data.output);
+    return lines.join('\n');
+};
+
+const runSystemAction = async (button, url, method) => {
+    setSystemBusy(true);
+    if (button.dataset.terminal === '1') {
+        appendTerminal(`$ ${method} ${url} ... menunggu output`);
+    }
+    try {
+        const response = await fetch(url, {
+            method,
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            credentials: 'same-origin',
+        });
+        const data = await response.json().catch(() => ({
+            ok: false,
+            message: `Respons server tidak dapat dibaca (HTTP ${response.status}).`,
+            output: '',
+        }));
+
+        const ok = response.ok && data.ok !== false;
+        if (button.dataset.terminal === '1') {
+            appendTerminal(formatResultLog(data));
+        }
+        await Swal.fire({
+            ...sweetAlertOptions,
+            icon: ok ? 'success' : 'error',
+            title: ok ? 'Berhasil' : 'Gagal',
+            text: data.message || (ok ? 'Aksi selesai.' : 'Aksi gagal dijalankan.'),
+            confirmButtonText: 'OK',
+        });
+        if (ok && button.dataset.reload === '1') {
+            window.location.reload();
+        }
+        return ok;
+    } catch (error) {
+        appendTerminal(`Gagal menghubungi server: ${error.message}`);
+        await Swal.fire({
+            ...sweetAlertOptions,
+            icon: 'error',
+            title: 'Gagal',
+            text: 'Tidak dapat menghubungi server.',
+            confirmButtonText: 'OK',
+        });
+        return false;
+    } finally {
+        setSystemBusy(false);
+    }
+};
+
+systemButtons.forEach((button) => {
+    button.addEventListener('click', async () => {
+        const url = button.dataset.systemAction;
+        const method = button.dataset.method || 'POST';
+        if (button.dataset.confirm) {
+            const result = await Swal.fire({
+                ...sweetAlertOptions,
+                icon: 'warning',
+                title: button.dataset.title || 'Konfirmasi',
+                text: button.dataset.confirm,
+                showCancelButton: true,
+                confirmButtonText: button.dataset.button || 'Ya, lanjutkan',
+                cancelButtonText: 'Batal',
+            });
+            if (!result.isConfirmed) return;
+        }
+        await runSystemAction(button, url, method);
+    });
+});
+
+terminalClear?.addEventListener('click', () => {
+    if (terminalOutput) terminalOutput.textContent = '';
+});
+
+const faviconForm = document.getElementById('favicon-form');
+if (faviconForm) {
+    faviconForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const input = document.getElementById('favicon-input');
+        if (!input?.files?.length) {
+            await Swal.fire({
+                ...sweetAlertOptions,
+                icon: 'warning',
+                title: 'File belum dipilih',
+                text: 'Pilih file favicon terlebih dahulu.',
+                confirmButtonText: 'OK',
+            });
+            return;
+        }
+        const formData = new FormData();
+        formData.append('favicon', input.files[0]);
+        const buttons = faviconForm.querySelectorAll('button');
+        buttons.forEach((b) => { b.disabled = true; });
+        try {
+            const response = await fetch(faviconForm.dataset.uploadUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                credentials: 'same-origin',
+                body: formData,
+            });
+            const data = await response.json().catch(() => ({
+                ok: false,
+                message: `Respons server tidak dapat dibaca (HTTP ${response.status}).`,
+            }));
+            const ok = response.ok && data.ok !== false;
+            await Swal.fire({
+                ...sweetAlertOptions,
+                icon: ok ? 'success' : 'error',
+                title: ok ? 'Berhasil' : 'Gagal',
+                text: data.message || (ok ? 'Favicon tersimpan.' : 'Favicon gagal disimpan.'),
+                confirmButtonText: 'OK',
+            });
+            if (ok) window.location.reload();
+        } catch (error) {
+            await Swal.fire({
+                ...sweetAlertOptions,
+                icon: 'error',
+                title: 'Gagal',
+                text: 'Tidak dapat menghubungi server.',
+                confirmButtonText: 'OK',
+            });
+        } finally {
+            buttons.forEach((b) => { b.disabled = false; });
+        }
+    });
+}
+
 if (document.querySelector('#inventaris')) {
     new DataTable('#inventaris', {
         order: [],

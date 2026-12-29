@@ -11,7 +11,10 @@ class PengaturanController extends Controller
 {
     public function edit(Request $request)
     {
-        return view('pengaturan', ['user' => $request->user()]);
+        return view('pengaturan', [
+            'user' => $request->user(),
+            'favicon' => \App\Models\Setting::favicon(),
+        ]);
     }
 
     public function update(Request $request)

@@ -11,6 +11,7 @@ import '../widgets/app_scaffold.dart';
 import 'kendaraan_detail_page.dart';
 import 'kendaraan_form_page.dart';
 import 'login_page.dart';
+import 'scan_plate_page.dart';
 
 class KendaraanListPage extends StatefulWidget {
   const KendaraanListPage({super.key, required this.appState});
@@ -94,6 +95,18 @@ class _KendaraanListPageState extends State<KendaraanListPage> {
     }
   }
 
+  Future<void> _openScan() async {
+    List<Kendaraan> items;
+    try {
+      items = await _future;
+    } catch (_) {
+      items = const <Kendaraan>[];
+    }
+    if (!mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => ScanPlatePage(items: items)));
+  }
+
   void _openDetail(Kendaraan item) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => KendaraanDetailPage(kendaraan: item)),
@@ -113,7 +126,18 @@ class _KendaraanListPageState extends State<KendaraanListPage> {
   @override
   Widget build(BuildContext context) {
     return AppScaffold(
-      appBar: AppBar(title: const Text('Data Kendaraan')),
+      appBar: AppBar(
+        title: const Text('Data Kendaraan'),
+        actions: [
+          TextButton.icon(
+            key: const Key('scan-plate-button'),
+            onPressed: _openScan,
+            icon: const Icon(Icons.document_scanner_outlined),
+            label: const Text('Scan'),
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: kTeal,
         foregroundColor: Colors.white,
