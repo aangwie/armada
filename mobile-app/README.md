@@ -19,14 +19,23 @@ flutter pub get
 flutter run
 ```
 
-Build APK:
+Build APK release (ter-obfuscate, split per ABI, versi 26.12.1):
 
 ```bash
-flutter build apk --debug          # debug
-flutter build apk --release        # release (tanda tangan masih debug key)
+flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64 \
+  --obfuscate --split-debug-info=./debug-info
 ```
 
-APK debug hasil build ada di `build/app/outputs/flutter-apk/app-debug.apk`.
+APK hasil build ada di `build/app/outputs/flutter-apk/`:
+
+- `app-armeabi-v7a-release.apk` (perangkat 32-bit)
+- `app-arm64-v8a-release.apk` (perangkat 64-bit)
+
+Simbol debug hasil obfuscate disimpan di `./debug-info/` (tidak ikut di-commit) untuk membaca stack trace:
+
+```bash
+flutter symbolize -i <stacktrace.txt> -d ./debug-info/app.android-arm64.symbols
+```
 
 ## Alamat server
 
