@@ -1,0 +1,24 @@
+name: armada_mobile
+description: "Aplikasi Android Armada - inventaris kendaraan."
+publish_to: 'none'
+version: 26.12.1+261201
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  shared_preferences: ^2.5.3
+  image_picker: ^1.2.0
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

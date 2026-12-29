@@ -20,7 +20,7 @@
                 <td class="whitespace-nowrap" data-order="{{ $item->harga_jual }}">Rp {{ number_format($item->harga_jual,0,',','.') }}</td>
                 <td><div class="actions whitespace-nowrap">
                     <a href="{{ route('kendaraan.edit', $item) }}">Lihat / edit</a>
-                    <form method="post" action="{{ route('kendaraan.destroy', $item) }}" onsubmit="return confirm('Hapus kendaraan ini?')">
+                    <form method="post" action="{{ route('kendaraan.destroy', $item) }}" data-confirm="Kendaraan {{ $item->nomor_polisi }} akan dihapus permanen." data-confirm-title="Hapus kendaraan?" data-confirm-button="Ya, hapus">
                         @csrf @method('DELETE')<button class="cursor-pointer text-red-800 hover:underline">Hapus</button>
                     </form>
                 </div></td>
